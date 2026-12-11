@@ -1,0 +1,15 @@
+{
+  "venvPath": "Clases/Clase 1",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "basic",
+  "extraPaths": [
+    "Clases/Clase 1",
+    "Pre-entrega 1 Cliente de LLM robusto y asíncrono",
+    "1- Connecion con una AI/1_2 IA Logica de conexion"
+  ],
+  "exclude": [
+    "**/.venv",
+    "**/__pycache__"
+  ]
+}
