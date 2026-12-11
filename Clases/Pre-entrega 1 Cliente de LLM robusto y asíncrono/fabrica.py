@@ -2,7 +2,7 @@
 import asyncio
 import anthropic
 import openai
-from schema import ChatMessage, GenerationParams
+from schema import ChatMessage, GenerationParams, LLM_Provider
 from base import BaseLLMClient
 from config import settings
 from clien_anthropic import AnthropicClient
@@ -24,8 +24,8 @@ ERRORES_TEMPORALES = tuple(
     if isinstance(clase, type) and issubclass(clase, BaseException)
 )
 
-def crear_cliente() -> BaseLLMClient:
-    proveedor = settings.llm_provider
+def crear_cliente(proveedor: LLM_Provider | None = None) -> BaseLLMClient:
+    proveedor = proveedor or settings.llm_provider
 
     if proveedor == "openai":
         return OpenAIClient()

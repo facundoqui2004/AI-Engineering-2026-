@@ -45,3 +45,21 @@ python main.py
 ```
 
 El script ejecuta primero una generación completa con reintentos y luego la respuesta en modo streaming.
+
+## Comandos  adicionales
+### Comparar la respuesta entre los tres LLM_PROVIDER´s
+```powershell
+python main.py --comparar
+```
+
+### Comando para incorporar la temperatura deseada
+
+```powershell
+python main.py --temperature (valor tipo float)
+```
+
+Ademas por la ifnormacion que consulte sobre la temperatura.
+
+En la API de Anthropic (en las versiones que soportan este parámetro, como la versión heredada 2023-06-01), los valores aceptados para temperature van de 0.0 a 1.0, con un valor por defecto de 1.0.
+
+A diferencia de openai, que en la API de OpenAI, los valores aceptados para temperature van de 0.0 a 2.0, con un valor por defecto de 1.0.
