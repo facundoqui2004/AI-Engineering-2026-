@@ -1,13 +1,77 @@
-.gitignore, .env y .env.example: Configurá tus API keys y asegurate de que .env y .venv/ estén ignorados por Git antes de escribir código.
+# Proyecto LCEL Asíncrono
 
-config.py: Cargá las variables de entorno y parámetros base (model_name, temperature, provider) usando pydantic-settings o python-dotenv.
+Implementación modular y asíncrona de cadenas con **LCEL (LangChain Expression Language)** que permite alternar entre modelos de **OpenAI** y **Anthropic** usando el operador pipe (`prompt | model | StrOutputParser()`).
 
-factory.py: Creá la función que lee config.py y devuelve la instancia configurada de ChatOpenAI o ChatAnthropic.
+## Estructura del proyecto
 
-prompts.py: Definí el ChatPromptTemplate.from_messages con los roles (system y human) y tu variable (por ejemplo, {pregunta}).
+```text
+proyecto_lcel/
+├── .env                  # Variables de entorno y API keys (ignorado por Git)
+├── .gitignore            # Archivos excluidos del control de versiones
+├── requirements.txt      # Dependencias del proyecto
+├── schema.py             # Tipos compartidos (LLM_Provider)
+├── config.py             # Carga de configuración con pydantic-settings
+├── fabrica.py            # Factory de modelos (ChatOpenAI / ChatAnthropic) con max_retries=3
+├── prompts.py            # Templates de chat (ChatPromptTemplate) y selector obtener_prompt()
+├── chains.py             # Ensamblaje LCEL: prompt | model | StrOutputParser()
+└── main.py               # Punto de entrada asíncrono con asyncio.run(main())
+```
 
-chains.py: Importá el prompt y el modelo de la factory para armar la cadena con LCEL (prompt | model | StrOutputParser()).
+## Requisitos previos
 
-main.py: Escribí el async def main() que ejecuta await chain.ainvoke({"pregunta": "..."}) e imprime el texto plano.
+- Python 3.11+
+- API key de OpenAI y/o Anthropic
 
-requirements.txt y README.md: Una vez que el script corra sin errores, congelá las dependencias y documentá cómo ejecutarlo.
+## Instalación
+
+1. Crear y activar el entorno virtual (Windows PowerShell):
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+2. Instalar las dependencias:
+
+```powershell
+pip install -r requirements.txt
+```
+
+## Configuración
+
+Creá un archivo `.env` en la raíz del proyecto con tus credenciales y modelos:
+
+```env
+LLM_PROVIDER="openai"
+OPENAI_API_KEY="tu-api-key-de-openai"
+OPENAI_MODEL="gpt-6-luna"
+ANTHROPIC_API_KEY="tu-api-key-de-anthropic"
+ANTHROPIC_MODEL="claude-haiku-5-5"
+TEMPERATURE=1.0
+```
+
+> **Nota:** Algunos modelos de OpenAI solo aceptan `TEMPERATURE=1.0` (valor por defecto).
+
+## Ejecución
+
+Con el entorno virtual activado:
+
+```powershell
+py .\main.py
+```
+
+El script ejecuta dos cadenas asíncronas encadenadas mediante `await chain.ainvoke(...)`:
+
+1. **`respuesta`**: recibe `nivel` y `pregunta`, y devuelve una respuesta técnica en texto plano.
+2. **`resumen`**: recibe `formato` y `texto` (la salida del paso anterior), y devuelve un resumen en el formato indicado.
+
+## Cambiar de proveedor
+
+Podés cambiar el proveedor de dos formas:
+
+- **Por defecto:** modificando `LLM_PROVIDER` en `.env` (`"openai"` o `"anthropic"`).
+- **Por cadena:** pasando el argumento `proveedor` a `build_chain`:
+
+```python
+chain = build_chain("respuesta", proveedor="anthropic")
+```
