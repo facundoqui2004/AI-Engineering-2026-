@@ -27,7 +27,7 @@ class BaseLLMClient(ABC):
         if params.max_tokens <= 0:
             raise ValueError("El número máximo de tokens debe ser mayor que cero.")
 
-    def split_messages(self, messages:list[ChatMessage], params:GenerationParams) -> list[list[ChatMessage]]:
+    def split_messages(self, messages: list[ChatMessage]) -> tuple[str, list[ChatMessage]]:
         system_parts = [m.content for m in messages if m.role == "system"]
         chat_messages = [m for m in messages if m.role != "system"]
         return "\n".join(system_parts), chat_messages

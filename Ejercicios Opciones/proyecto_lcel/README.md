@@ -7,14 +7,17 @@ Implementación modular y asíncrona de cadenas con **LCEL (LangChain Expression
 ```text
 proyecto_lcel/
 ├── .env                  # Variables de entorno y API keys (ignorado por Git)
+├── .env.example          # Plantilla de variables de entorno
 ├── .gitignore            # Archivos excluidos del control de versiones
-├── requirements.txt      # Dependencias del proyecto
+├── requirements.txt      # Dependencias pineadas del proyecto
 ├── schema.py             # Tipos compartidos (LLM_Provider)
 ├── config.py             # Carga de configuración con pydantic-settings
 ├── fabrica.py            # Factory de modelos (ChatOpenAI / ChatAnthropic) con max_retries=3
 ├── prompts.py            # Templates de chat (ChatPromptTemplate) y selector obtener_prompt()
 ├── chains.py             # Ensamblaje LCEL: prompt | model | StrOutputParser()
-└── main.py               # Punto de entrada asíncrono con asyncio.run(main())
+├── main.py               # Punto de entrada asíncrono con asyncio.run(main())
+└── tests/
+    └── test_chains.py    # Pruebas unitarias de prompts, factory y cadenas LCEL
 ```
 
 ## Requisitos previos
@@ -39,7 +42,13 @@ pip install -r requirements.txt
 
 ## Configuración
 
-Creá un archivo `.env` en la raíz del proyecto con tus credenciales y modelos:
+Copiá `.env.example` a `.env` y completá tus credenciales y modelos:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Contenido de referencia de `.env`:
 
 ```env
 LLM_PROVIDER="openai"
@@ -57,13 +66,21 @@ TEMPERATURE=1.0
 Con el entorno virtual activado:
 
 ```powershell
-py .\main.py
+python main.py
 ```
 
 El script ejecuta dos cadenas asíncronas encadenadas mediante `await chain.ainvoke(...)`:
 
 1. **`respuesta`**: recibe `nivel` y `pregunta`, y devuelve una respuesta técnica en texto plano.
 2. **`resumen`**: recibe `formato` y `texto` (la salida del paso anterior), y devuelve un resumen en el formato indicado.
+
+## Pruebas
+
+Para ejecutar la suite de pruebas (sin consumir llamadas reales a las APIs):
+
+```powershell
+python -m unittest discover -s tests -v
+```
 
 ## Cambiar de proveedor
 
