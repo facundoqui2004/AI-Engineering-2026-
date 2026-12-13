@@ -40,7 +40,7 @@ async def run_validated_chain(text: str):
     # TODO 3: Agrega una estrategia de reintento con .with_retry() 
     # para que sea resiliente ante fallos de conexión (máximo 3 intentos).
     fallback_llm = RunnableLambda(
-        lambda _: EntityExtraction(
+        lambda _: EntityExtraction(b 
             topic="desconocido",
             entities=[],
             sentiment_score=0.5,

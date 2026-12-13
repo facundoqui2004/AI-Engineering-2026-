@@ -44,10 +44,10 @@ class TestFabrica(unittest.TestCase):
 
 class TestChainsAsync(unittest.IsolatedAsyncioTestCase):
     async def test_chain_respuesta_devuelve_texto_plano(self) -> None:
-        fake_model = RunnableLambda(
-            lambda _: AIMessage(content="LCEL permite componer pasos de forma declarativa.")
-        )
-        with patch("chains.crear_modelo", return_value=fake_model):
+        async def _fake_model(_):
+            return AIMessage(content="LCEL permite componer pasos de forma declarativa.")
+
+        with patch("chains.crear_modelo", return_value=RunnableLambda(_fake_model)):
             chain = build_chain("respuesta")
             resultado = await chain.ainvoke(
                 {"nivel": "universitario", "pregunta": "¿Qué es LCEL?"}
@@ -58,10 +58,10 @@ class TestChainsAsync(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(resultado, "LCEL permite componer pasos de forma declarativa.")
 
     async def test_chain_resumen_devuelve_texto_plano(self) -> None:
-        fake_model = RunnableLambda(
-            lambda _: AIMessage(content="- Punto 1\n- Punto 2\n- Punto 3")
-        )
-        with patch("chains.crear_modelo", return_value=fake_model):
+        async def _fake_model(_):
+            return AIMessage(content="- Punto 1\n- Punto 2\n- Punto 3")
+
+        with patch("chains.crear_modelo", return_value=RunnableLambda(_fake_model)):
             chain = build_chain("resumen")
             resumen = await chain.ainvoke(
                 {"formato": "3 bullet points", "texto": "Texto de prueba"}

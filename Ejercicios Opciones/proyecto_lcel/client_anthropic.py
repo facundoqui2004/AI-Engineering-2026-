@@ -26,7 +26,7 @@ class AnthropicClient(BaseLLMClient):
                 system_parts.append(message.content)
             else:
                 anthropic_messages.append(
-                    MessageParam(role=message.role, content=message.content)
+                    {"role": message.role, "content": message.content}
                 )
         return "\n".join(system_parts), anthropic_messages
 
