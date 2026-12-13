@@ -12,6 +12,9 @@ Cliente asíncrono unificado para interactuar con **OpenAI**, **Anthropic** o un
 
 ```powershell
 python -m venv .venv
+
+ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser     
+
 .venv\Scripts\Activate.ps1
 ```
 
