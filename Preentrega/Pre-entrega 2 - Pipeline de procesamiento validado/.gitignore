@@ -8,3 +8,4 @@ PLAN.md
 .opencode
 specs/
 INFORME.md
+pytest.ini
