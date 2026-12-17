@@ -1,4 +1,5 @@
 # Pipeline de procesamiento validado
+Siguiendo lo realizado dentro de la clase 2 implemente modelos con opencode, aunque se complejizo un poco, me parece dificil realizar la definicion de agentes.md
 
 Pipeline en Python que analiza un texto técnico (por ejemplo, un log de error) con un modelo de lenguaje y
 devuelve un resultado validado con Pydantic.
