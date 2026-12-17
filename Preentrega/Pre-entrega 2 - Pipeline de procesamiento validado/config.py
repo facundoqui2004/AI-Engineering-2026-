@@ -18,15 +18,12 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
     # Proveedor elegido. "mock" es el modo falso para probar sin gastar tokens.
-    llm_provider: Literal["openai", "anthropic", "mock"] = "anthropic"
+    llm_provider: Literal["openai", "anthropic", "mock"] = "openai"
     # Keys como SecretStr (ocultas en prints/logs). Pueden no estar si no se usa ese proveedor.
     openai_api_key: SecretStr | None = None
     openai_model: str = "gpt-6-luna"
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str = "claude-haiku-5-5"
-
-    # 0 = respuestas más deterministas: para extraer datos estructurados conviene menos invento.
-    temperature: float = 0
 
     # Nombre del modelo del proveedor activo (evita repetir el if en chain.py).
     @property

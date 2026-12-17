@@ -72,7 +72,6 @@ def obtener_modelo() -> BaseChatModel:
             raise ValueError("Falta configurar OPENAI_API_KEY en el .env")
         return ChatOpenAI(
             model=settings.model_name,
-            temperature=settings.temperature,
             api_key=settings.openai_api_key.get_secret_value(),
             max_retries=3,  # reintentos de red del cliente (no es el .with_retry() de la cadena)
         )
@@ -83,7 +82,6 @@ def obtener_modelo() -> BaseChatModel:
             raise ValueError("Falta configurar ANTHROPIC_API_KEY en el .env")
         return ChatAnthropic(
             model=settings.model_name,
-            temperature=settings.temperature,
             api_key=settings.anthropic_api_key.get_secret_value(),
             max_retries=3,  # reintentos de red del cliente (no es el .with_retry() de la cadena)
         )
