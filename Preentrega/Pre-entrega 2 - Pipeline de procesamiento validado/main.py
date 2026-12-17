@@ -1,6 +1,6 @@
 """Ejemplo de uso: analiza un log de ejemplo y muestra el JSON del resultado.
 
-Es la punta del flujo: texto → prompt → modelo → AnalisisTecnico.
+Es la punta del flujo: texto → prompt → modelo → RespuestaTecnica.
 Se corre con `python main.py`.
 """
 
