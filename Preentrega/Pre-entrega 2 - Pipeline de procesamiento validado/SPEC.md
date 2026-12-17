@@ -1,78 +1,95 @@
-# SPEC · Extractor de información técnica
+# SPEC · Revisión del pipeline de procesamiento validado
 
-> Una **spec** (especificación) describe **qué** tiene que hacer el programa, en palabras simples, **antes** de escribir código o corregir.
-> Sirve para pensar bien el problema y para que una IA (o un compañero) pueda construirlo sin adivinar.
+> Una **spec** (especificación) describe **qué** tiene que cumplir el programa, en palabras simples.
+> En este proyecto el código **ya está escrito a mano**: esta spec es el **contrato contra el que se revisa**.
+> No describe cómo programarlo: describe qué tiene que pasar para que yo pueda decir "esto está bien".
 
 ## 1. Objetivo
 
-Recibir un texto técnico suelto (un log de error, una descripción de arquitectura, un mensaje de un compañero) y devolver la información importante **ordenada y validada**.
+Revisar el pipeline que escribí a mano (texto técnico → análisis validado) y dejarlo **correcto, simple,
+comentado y explicable**, sin cambiar su diseño salvo que haga falta para cumplir la consigna.
 
-## 2. Entrada
+El resultado de la revisión son tres cosas:
+1. Un **informe de hallazgos** (`INFORME.md`).
+2. Un **código mejorado**, con el cambio más chico posible y todos sus comentarios.
+3. **Tests** que prueben que lo que dice esta spec se cumple de verdad.
 
-Un texto libre (`str`). Ejemplo:
+## 2. Entrada de la revisión
 
-```text
-ERROR 503 en /api/pedidos: la API en FastAPI no responde en horario pico.
-Redis devuelve timeouts y PostgreSQL llegó al máximo de conexiones.
+El código tal como está hoy en el repo:
+
+```
+main.py
+config.py
+schemas.py
+chain.py
+tests/test_chain.py
+requirements.txt
+.env.example
+README.md
 ```
 
-## 3. Salida
+> Si algún archivo cambió de lugar o de nombre, el agente **relee la carpeta** antes de revisar:
+> manda la realidad del repo, no esta lista.
 
-Un objeto `AnalisisTecnico` con estos 3 campos:
+## 3. Qué tiene que cumplir el código (contrato)
 
-| Campo | Tipo | Regla |
+| # | Requisito | Cómo se comprueba |
 |---|---|---|
-| `tecnologias` | lista de textos | No puede estar vacía |
-| `nivel_de_criticidad` | texto | Solo `baja`, `media` o `alta` |
-| `resumen_tecnico` | texto | Una o dos oraciones |
+| R1 | Hay un esquema Pydantic con los campos del enunciado y **validación real** | Crear uno con un valor inválido tiene que dar `ValidationError` |
+| R2 | El prompt es un `ChatPromptTemplate` con mensaje *system* y *human* con el hueco `{texto}` | `template.invoke({"texto": "..."})` muestra los 2 mensajes |
+| R3 | El modelo se elige según `LLM_PROVIDER` del `.env` (`openai`, `anthropic`, `mock`) | Cambiar el `.env` cambia el modelo, sin tocar código |
+| R4 | La cadena es LCEL (`prompt \| modelo`) con `with_structured_output(<esquema>)` | La cadena devuelve una instancia del esquema, no un texto |
+| R5 | Si el modelo completa mal el formulario, **reintenta hasta 3 veces** (`.with_retry()`) | Test: falla la 1ª vez, bien la 2ª → devuelve resultado |
+| R6 | Hay una función **async** principal que recibe un texto y devuelve el análisis o `None` | `await` sobre ella con un texto devuelve el esquema |
+| R7 | Escribe **log de éxito y de error**, y nunca rompe el programa | Con key inválida o sin internet: log de error y `None` |
+| R8 | Las API keys salen del `.env` vía `config.py`, nunca están en el código | `grep` de "sk-" en el código no encuentra nada |
+| R9 | Cada archivo y cada función tienen sus comentarios según `AGENTS.md` | Leyendo solo los comentarios se entiende el archivo |
+| R10 | `requirements.txt` instala en una carpeta limpia y el `README.md` se puede seguir | Seguir el README en una carpeta nueva y que funcione |
 
-Ejemplo:
-
-```json
-{
-  "tecnologias": ["FastAPI", "Redis", "PostgreSQL"],
-  "nivel_de_criticidad": "alta",
-  "resumen_tecnico": "API con caché en Redis y base PostgreSQL; se cae con muchas conexiones."
-}
-```
-
-## 4. Cómo funciona
+## 4. Cómo funciona (flujo esperado)
 
 ```
-texto → prompt → modelo (con el formulario) → AnalisisTecnico
+texto → prompt → modelo (con el formulario) → análisis validado
 ```
 
-- Se usa una cadena de LangChain: `prompt | modelo.with_structured_output(AnalisisTecnico)`.
-- El proveedor se elige en el `.env` con `LLM_PROVIDER`: `openai`, `anthropic` o `mock` (falso, gratis).
-- La función principal es `async def process_text(texto) -> AnalisisTecnico | None`.
+Si el resultado no valida, se reintenta; si sigue fallando, se loguea el error y se devuelve `None`.
 
 ## 5. Qué pasa si algo falla
 
-| Situación | Qué hace el programa |
+| Situación | Qué tiene que hacer el programa |
 |---|---|
 | El modelo completa mal el formulario | Reintenta hasta **3 veces** (`.with_retry()`) |
-| Sigue fallando después de 3 intentos | Muestra un error en el log y devuelve `None` |
-| API key inválida, sin crédito o sin internet | Muestra un error en el log y devuelve `None` (no se cae) |
+| Sigue fallando después de 3 intentos | Log de error y devuelve `None` |
+| API key inválida, sin crédito o sin internet | Log de error y devuelve `None` (no se cae) |
+| Falta una variable en el `.env` | Mensaje claro al arrancar, no un stacktrace |
 
-## 6. Archivos
+## 6. Qué se revisa en cada archivo
 
-| Archivo | Qué tiene |
+| Archivo | Qué se espera encontrar |
 |---|---|
-| `schemas.py` | El formulario `AnalisisTecnico` (Pydantic) |
-| `chain.py` | El prompt, el modelo, la cadena y `process_text()` |
-| `main.py` | Un ejemplo que se puede correr |
-| `tests/test_chain.py` | Los tests (con modelos falsos) |
-
-Se parte de la carpeta de la pre-entrega 2 realizada a mano. Qué archivos se quedan, cuáles cambian y en qué orden se construye está en [`PLAN.md`](./PLAN.md).
+| `config.py` | Lee el `.env` (proveedor + keys), con las keys como `SecretStr` |
+| `schemas.py` | El esquema Pydantic `AnalisisTecnico` con validación (R1) |
+| `chain.py` | El prompt con *system* + *human* y `{texto}` (R2); la elección de modelo según `LLM_PROVIDER`, incluido el modo falso (R3); la cadena LCEL, los reintentos y la función async `process_text()` con logs (R4-R7) |
+| `main.py` | Un ejemplo que se puede correr e imprime el resultado |
+| `tests/` | Un test por cada caso de prueba de la sección 7 |
+| `README.md` | Cómo instalarlo, cómo correrlo y un ejemplo de salida JSON |
 
 ## 7. Casos de prueba
 
-1. Con el modelo falso, devuelve un `AnalisisTecnico` con al menos una tecnología.
+1. Con el modelo falso, devuelve un análisis válido con al menos una tecnología.
 2. Si el modelo responde mal la primera vez y bien la segunda, reintenta y devuelve el resultado.
 3. Si el modelo responde siempre mal, devuelve `None` sin romper el programa.
+4. Un valor fuera de los permitidos en el campo de criticidad da `ValidationError`.
+5. Una lista de tecnologías vacía da `ValidationError`.
 
-## 8. Fuera de alcance
+## 8. Fuera de alcance de la revisión
 
-- No guarda nada en una base de datos.
-- No tiene interfaz web ni API.
-- No analiza archivos: solo un texto por vez.
+- No se rediseña la arquitectura de carpetas: la estructura es la del árbol "Cómo queda la carpeta al final" de `PLAN.md`.
+- No se agregan funcionalidades nuevas que la consigna no pida.
+- No se cambian nombres de funciones ni clases por gusto.
+- No se guarda nada en base de datos, no hay interfaz web ni API.
+- No se tocan `.env` ni `.venv`.
+
+El orden en que se revisa cada archivo y los pasos están en [`PLAN.md`](./PLAN.md).
+Las reglas de cómo revisar, comentar y aprobar están en [`AGENTS.md`](./AGENTS.md).

@@ -1,20 +1,31 @@
-# Cliente LLM Asíncrono
+# Pipeline de procesamiento validado
 
-Cliente asíncrono unificado para interactuar con **OpenAI**, **Anthropic** o un proveedor **Mock**, con validación mediante Pydantic, streaming y reintentos automáticos ante errores temporales.
+Pipeline en Python que analiza un texto técnico (por ejemplo, un log de error) con un modelo de lenguaje y
+devuelve un resultado validado con Pydantic.
+
+El flujo es:
+
+```text
+texto → prompt → modelo → AnalisisTecnico
+```
+
+- El prompt pide un análisis técnico y el modelo completa el formulario `AnalisisTecnico` (tecnologías,
+  nivel de criticidad, resumen, puntos clave y ejemplo práctico).
+- Si el modelo completa mal el formulario, la cadena reintenta hasta 3 veces.
+- La función `process_text` es async, deja logs de éxito y de error y devuelve `None` si algo falla (no rompe
+  el programa).
+- Se puede usar con OpenAI, Anthropic o en modo `mock` para probar sin gastar tokens.
 
 ## Requisitos
 
-- Python 3.10 o superior
+- Python 3.10 o superior.
 
 ## Instalación
 
-1. Crear y activar un entorno virtual:
+1. Crear y activar un entorno virtual (PowerShell):
 
 ```powershell
 python -m venv .venv
-
- Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser     
-
 .venv\Scripts\Activate.ps1
 ```
 
@@ -36,10 +47,18 @@ ANTHROPIC_API_KEY="tu-api-key-de-anthropic"
 ANTHROPIC_MODEL="claude-haiku-5-5"
 ```
 
-Valores válidos para `LLM_PROVIDER`:
-- `mock`: no requiere API key (ideal para pruebas).
-- `openai`: requiere `OPENAI_API_KEY`.
-- `anthropic`: requiere `ANTHROPIC_API_KEY`.
+Variables del `.env`:
+
+| Variable | Para qué sirve | Valor por defecto |
+|---|---|---|
+| `LLM_PROVIDER` | Proveedor a usar: `mock`, `openai` o `anthropic` | `anthropic` |
+| `OPENAI_API_KEY` | API key de OpenAI (obligatoria si `LLM_PROVIDER=openai`) | — |
+| `OPENAI_MODEL` | Modelo de OpenAI | `gpt-6-luna` |
+| `ANTHROPIC_API_KEY` | API key de Anthropic (obligatoria si `LLM_PROVIDER=anthropic`) | — |
+| `ANTHROPIC_MODEL` | Modelo de Anthropic | `claude-haiku-5-5` |
+| `TEMPERATURE` | Temperatura del modelo (0 = más determinista) | `0` |
+
+Con `LLM_PROVIDER="mock"` no hace falta ninguna API key ni conexión a internet.
 
 ## Ejecución
 
@@ -47,22 +66,28 @@ Valores válidos para `LLM_PROVIDER`:
 python main.py
 ```
 
-El script ejecuta primero una generación completa con reintentos y luego la respuesta en modo streaming.
+Ejemplo de salida con `LLM_PROVIDER="mock"`:
 
-## Comandos  adicionales
-### Comparar la respuesta entre los tres LLM_PROVIDER´s
-```powershell
-python main.py --comparar
+```text
+INFO: Análisis completado con éxito: Redis no responde porque se llenó la memoria del servidor.
+{
+  "tecnologias": [
+    "Redis"
+  ],
+  "nivel_de_criticidad": "alto",
+  "resumen": "Redis no responde porque se llenó la memoria del servidor.",
+  "puntos_clave": [
+    "La memoria está llena",
+    "El servicio quedó caído"
+  ],
+  "ejemplo_practico": "Revisar maxmemory en redis.conf y borrar claves viejas."
+}
 ```
 
-### Comando para incorporar la temperatura deseada
+## Tests
 
 ```powershell
-python main.py --temperature (valor tipo float)
+python -m pytest -v
 ```
 
-Ademas por la ifnormacion que consulte sobre la temperatura.
-
-En la API de Anthropic (en las versiones que soportan este parámetro, como la versión heredada 2023-06-01), los valores aceptados para temperature van de 0.0 a 1.0, con un valor por defecto de 1.0.
-
-A diferencia de openai, que en la API de OpenAI, los valores aceptados para temperature van de 0.0 a 2.0, con un valor por defecto de 1.0.
+Los tests usan modelos falsos (`ModeloFalsoPrueba` y `LLM_PROVIDER=mock`), así que no gastan tokens.

@@ -1,20 +1,35 @@
+"""Ejemplo de uso: analiza un log de ejemplo y muestra el JSON del resultado.
+
+Es la punta del flujo: texto → prompt → modelo → AnalisisTecnico.
+Se corre con `python main.py`.
+"""
+
 import asyncio
-from src.chains.pipeline import crear_cadena_prompt
+import logging
+
+from chain import process_text
+
+
 async def main() -> None:
-    cadena = crear_cadena_prompt()
-    resultado = await cadena.ainvoke({"tema": "Inteligencia Artificial"})
+    """Analiza un log de ejemplo y muestra el resultado como JSON legible."""
+    # 1) LOGS: muestra en consola los logs de éxito y error (como console.log en JS).
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
-    print(f"Resultado del prompt: {resultado.tecnologias}")
-    print(f"Dificultad: {resultado.nivel_de_criticidad}")
-    print(f"\nResumen:\n{resultado.resumen}")
-    print(f"\nPuntos Clave:")
+    # 2) ANÁLISIS: process_text atrapa los errores, loguea y devuelve None si algo falla.
+    log_de_ejemplo = (
+        "ERROR 2026-12-17 14:02:11 redis[1842]: "
+        "OOM command not allowed when used memory > 'maxmemory'. Redis dejó de responder."
+    )
+    resultado = await process_text(log_de_ejemplo)
 
-    for punto in resultado.puntos_clave:
-        print(f"- {punto}")
+    # Si no se pudo analizar, ya quedó el log de error; se sale sin acceder a campos de None.
+    if resultado is None:
+        return
 
-    print(f"\nEjemplo prácticos:\n{resultado.ejemplo_practico}")
-
+    # 3) SALIDA: model_dump_json convierte el formulario a JSON con sangría legible.
+    print(resultado.model_dump_json(indent=2))
 
 
 if __name__ == "__main__":
+    # asyncio.run ejecuta la función async (como esperar una promesa en JS).
     asyncio.run(main())
